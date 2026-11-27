@@ -1,0 +1,27 @@
+2026-11-13 - Traditional Chinese language pack for OneForAll 6.2.5
+Adapted Smoergi's locale loader for a separate addon and translated interface text into Traditional Chinese.
+OneForAll source: https://github.com/smoergi/OneForAll_Forever
+Names_zhTW.lua pairs English and zhTW QuestieDB Forever names by entity type and ID, including zhTW traces. Includes the full Traditional Chinese name table from the scroll-review build.
+Data source: https://github.com/Questie/questiedb/tree/e19dfdf
+See QUESTIEDB-LICENSE.md for upstream licensing qualifications and THIRD_PARTY_LICENSES.txt for original addon notices.
+
+2026-11-14 - Version 1.0.3 for OneForAll 6.2.8. Added 146 UI translations and additional names from QuestieDB Forever revision 4dde6c4.
+2026-11-14 - Version 1.0.4. Updated the quest turn-in status and its right-click tooltip.
+2026-11-14 - Version 1.0.5. Unified quest turn-in wording throughout the interface.
+2026-11-14 - Version 1.0.6. Updated the Armory tab label and tooltip reference.
+2026-11-14 - Version 1.0.7. Updated turn-in wording and the Quality of Life label.
+2026-11-14 - Version 1.0.8. Shortened the Hunter Pets label.
+
+2026-11-28 - Version 1.0.9 for OneForAll 6.3.0.
+Added 467 UI strings covering dungeon tracking, cheap upgrades, gathering guides and guild games.
+Added 281 names from QuestieDB Forever revision 5c145e3, retaining every existing mapping.
+Updated dungeon wing name handling and Russian-client separator behavior to match OneForAll 6.3.0.
+Validated upstream locale coverage, formatting placeholders, locale load scenarios and dungeon wing names.
+New UI layout has not been reviewed in-game. Some new proper names remain in English.
+
+2026-11-28 - Version 1.0.10 for OneForAll 6.3.0.
+Reviewed interface translations, pet descriptions, camping effects and favor delivery instructions.
+Added addon-scoped font and tooltip translation for modules retaining old locale functions.
+Fixed clipped profession summaries, rare-pet heading overlap and favor reward wrapping.
+All name mappings retained. In-game verification completed for the documented sample; see REVIEW-1.0.10.txt for remaining coverage.
+
