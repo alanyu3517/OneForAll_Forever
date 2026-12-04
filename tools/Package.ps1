@@ -1,9 +1,10 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$PackDirectory,
     [Parameter(Mandatory)][string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global
 $pack = Get-Item -LiteralPath $PackDirectory
 if (!$pack.PSIsContainer -or $pack.Name -cne 'OneForAll_zhTW') {
     throw 'PackDirectory must be the OneForAll_zhTW folder.'
@@ -27,15 +28,23 @@ foreach ($name in $required) {
     if ($files.Name -cnotcontains $name) { throw "Missing pack file: $name" }
 }
 
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $output = New-Item -ItemType Directory -Path $OutputDirectory -Force
 $destination = Join-Path $output.FullName "OneForAll_zhTW-$version.zip"
 if (Test-Path -LiteralPath $destination) { throw "ZIP already exists: $destination" }
 $temporary = Join-Path $output.FullName ([guid]::NewGuid().ToString() + '.tmp')
 try {
-    [IO.Compression.ZipFile]::CreateFromDirectory(
-        $pack.FullName, $temporary, [IO.Compression.CompressionLevel]::Optimal, $true
-    )
+    # .NET Framework's CreateFromDirectory uses backslashes on Windows.
+    # Write portable forward-slash entries explicitly on both PowerShell 5.1 and 7.
+    $created = [IO.Compression.ZipFile]::Open($temporary, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in $files) {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $created, $file.FullName, "OneForAll_zhTW/$($file.Name)", [IO.Compression.CompressionLevel]::Optimal
+            )
+        }
+    } finally { $created.Dispose() }
     $archive = [IO.Compression.ZipFile]::OpenRead($temporary)
     try {
         if ($archive.Entries.Count -ne $files.Count) { throw 'Unexpected ZIP entry count.' }

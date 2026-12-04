@@ -3,7 +3,7 @@ const {entries,tokens,host,root}=require('./scan.cjs');
 const {lua,lauxlib,lualib,to_luastring,to_jsstring}=require('fengari');
 const pack=path.resolve(process.argv[2] || path.join(root,'OneForAll_zhTW'))+'/',previous=path.join(root,'tests/fixtures/1.0.10/');
 const read=p=>fs.readFileSync(p,'utf8'),q=JSON.stringify;
-const config=JSON.parse(read(path.join(root,'release.config.json')));
+const config=JSON.parse(read(path.join(root,'release.config.json')).replace(/^\uFEFF/,''));
 const hostToc=read(path.join(host,'OneForAll.toc'));
 assert.equal(hostToc.match(/^## Version:\s*(.+)$/m)?.[1].trim(),config.hostVersion,'host version changed: review before releasing');
 assert.equal(read(pack+'OneForAll_zhTW.toc').match(/^## Interface:\s*(.+)$/m)?.[1].trim(),config.interface,'pack Interface');

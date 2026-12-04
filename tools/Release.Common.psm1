@@ -1,9 +1,14 @@
-Set-StrictMode -Version Latest
+﻿Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -Global
+Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1') -Global
+Add-Type -AssemblyName System.Net.Http
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Get-ReleaseSettings {
     param([Parameter(Mandatory)][string]$Root)
-    $config = Get-Content -LiteralPath (Join-Path $Root 'release.config.json') -Raw | ConvertFrom-Json
+    $config = Get-Content -LiteralPath (Join-Path $Root 'release.config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($config.projectId -ne 1835763) { throw 'Unexpected CurseForge project ID; expected 1835763.' }
     if ($config.releaseType -notin @('alpha', 'beta', 'release')) { throw 'Invalid releaseType.' }
     if (@($config.gameVersionNames).Count -eq 0) { throw 'Configure supported gameVersionNames first.' }
@@ -12,7 +17,7 @@ function Get-ReleaseSettings {
 
 function Get-PackVersion {
     param([Parameter(Mandatory)][string]$PackDirectory)
-    $toc = Get-Content -LiteralPath (Join-Path $PackDirectory 'OneForAll_zhTW.toc') -Raw
+    $toc = Get-Content -LiteralPath (Join-Path $PackDirectory 'OneForAll_zhTW.toc') -Raw -Encoding UTF8
     $matchesFound = [regex]::Matches($toc, '(?m)^## Version:\s*(\d+\.\d+\.\d+)\s*$')
     if ($matchesFound.Count -ne 1) { throw 'Expected one numeric TOC version.' }
     return $matchesFound[0].Groups[1].Value
@@ -55,7 +60,7 @@ function New-UploadMetadata {
 
 function Save-CurseForgeToken {
     param([Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][Security.SecureString]$Token)
-    if (!$IsWindows) { throw 'Token storage uses Windows DPAPI. Run this on Windows.' }
+    if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw 'Token storage uses Windows DPAPI. Run this on Windows.' }
     if ($Token.Length -eq 0) { throw 'Token cannot be empty.' }
     $directory = Join-Path $Root '.local'
     New-Item -ItemType Directory -Path $directory -Force | Out-Null

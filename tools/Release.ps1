@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 5.1
 param([switch]$Upload, [switch]$SyncGit, [switch]$Interactive)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -31,7 +31,7 @@ try {
     }
     Assert-PackArchive -PackDirectory $pack -ArchivePath $zipPath
     $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
-    $metadata = New-UploadMetadata -Settings $settings -Version $version -Changelog (Get-Content -LiteralPath $notesPath -Raw)
+    $metadata = New-UploadMetadata -Settings $settings -Version $version -Changelog (Get-Content -LiteralPath $notesPath -Raw -Encoding UTF8)
     $metadataJson = $metadata | ConvertTo-Json -Depth 10
     $metadataJson | Set-Content -LiteralPath (Join-Path $destination 'curseforge-metadata.json') -Encoding utf8
     "$hash  $([IO.Path]::GetFileName($zipPath))" | Set-Content -LiteralPath ($zipPath + '.sha256') -Encoding ascii
@@ -44,7 +44,7 @@ try {
     if (!$Upload) { Write-Host '準備完成，未上傳。'; return }
     $receiptPath = Join-Path $root ".local/upload-$($settings.projectId)-$version.json"
     if (Test-Path -LiteralPath $receiptPath) {
-        $prior = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+        $prior = Get-Content -LiteralPath $receiptPath -Raw -Encoding UTF8 | ConvertFrom-Json
         if ($prior.status -eq 'uploaded' -and $prior.sha256 -eq $hash) {
             Write-Host "此版本已上傳：File ID $($prior.fileId)；未重複上傳。"
             return

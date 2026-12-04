@@ -4,7 +4,7 @@
 
 ## 日常更新
 
-需要 Windows、PowerShell 7、Node.js/npm；同步 Git 另需 Git。首次驗證會用 `npm ci --ignore-scripts` 安裝鎖定版本的 Fengari。
+需要 Windows 內置 PowerShell 5.1、Node.js/npm；同步 Git 另需 Git。雙擊按鈕直接使用 Windows 的 PowerShell 絕對路徑，不依賴 `pwsh` 或 Codex 自帶環境。首次驗證會用 `npm ci --ignore-scripts` 安裝鎖定版本的 Fengari。工具亦相容 PowerShell 7。
 
 1. 正式來源只改 `OneForAll_zhTW/`。更新上游時，先按更新技能檢查翻譯、遊戲畫面及未測功能。
 2. 新版在 TOC 更新版本號、`CHANGES.txt` 寫改動，加入對應 `REVIEW-<版本>.txt` 及 `releases/<版本>.md`。在 `release.config.json` 更新已核對的上游版本、Interface、遊戲版本。
@@ -24,9 +24,9 @@
 命令列等價操作：
 
 ```powershell
-pwsh -NoProfile -File tools/Release.ps1
-pwsh -NoProfile -File tools/Release.ps1 -Upload
-pwsh -NoProfile -File tools/Release.ps1 -Upload -SyncGit
+powershell.exe -NoProfile -File tools/Release.ps1
+powershell.exe -NoProfile -File tools/Release.ps1 -Upload
+powershell.exe -NoProfile -File tools/Release.ps1 -Upload -SyncGit
 ```
 
 ## CurseForge
@@ -61,6 +61,6 @@ git clone --branch zhtw-language-pack --single-branch https://github.com/alanyu3
 
 `npm test` 檢查發布工具的版本解析、metadata、ZIP 完整性／來源變更拒絕、Windows Token 加密往返，以及模擬 HTTP multipart 上傳、錯誤及不重試行為；不連網、不上傳真實檔案。
 
-`tools/Package.ps1` 來自本機 `oneforall-zhtw-update` 技能的打包程式，逐個 ZIP entry 比對 SHA256。`tests/fixtures/1.0.10` 只作保留既有名稱與翻譯的回歸檢查，不會包入遊戲 ZIP。
+`tools/Package.ps1` 改編自本機 `oneforall-zhtw-update` 技能的打包程式，逐個 ZIP entry 比對 SHA256，並在 PowerShell 5.1／7 都明確使用正斜線 ZIP 路徑。`tests/fixtures/1.0.10` 只作保留既有名稱與翻譯的回歸檢查，不會包入遊戲 ZIP。
 
 授權 GPL-3.0-or-later；原作者 Smoergi，QuestieDB 來源及第三方授權見語言包附帶檔案。

@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 5.1
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -38,8 +38,16 @@ try {
     '## Version: 1.2.3' | Set-Content -LiteralPath (Join-Path $pack 'OneForAll_zhTW.toc')
     'original source' | Set-Content -LiteralPath (Join-Path $pack 'example.lua')
     $zip = Join-Path $testRoot 'test.zip'
-    [IO.Compression.ZipFile]::CreateFromDirectory($pack, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
+    $fixtureArchive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in Get-ChildItem -LiteralPath $pack -File) {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($fixtureArchive, $file.FullName, "OneForAll_zhTW/$($file.Name)")
+        }
+    } finally { $fixtureArchive.Dispose() }
     Assert-PackArchive -PackDirectory $pack -ArchivePath $zip
+    $actualPack = Join-Path $root 'OneForAll_zhTW'
+    $packaged = & (Join-Path $root 'tools/Package.ps1') -PackDirectory $actualPack -OutputDirectory (Join-Path $testRoot 'packaged')
+    Assert-PackArchive -PackDirectory $actualPack -ArchivePath $packaged
     'changed source' | Set-Content -LiteralPath (Join-Path $pack 'example.lua')
     Assert-Throws { Assert-PackArchive -PackDirectory $pack -ArchivePath $zip } 'reject stale ZIP after source changes'
     'original source' | Set-Content -LiteralPath (Join-Path $pack 'example.lua')
@@ -48,7 +56,7 @@ try {
 
     # Fake transport exercises the actual multipart construction; it never opens a socket.
     if (!('ReleaseTestHandler' -as [type])) {
-        Add-Type -TypeDefinition @'
+        $handlerSource = @'
 using System;
 using System.Net;
 using System.Net.Http;
@@ -72,6 +80,9 @@ public sealed class ReleaseTestHandler : HttpMessageHandler {
     }
 }
 '@
+        if ($PSVersionTable.PSVersion.Major -lt 6) {
+            Add-Type -TypeDefinition $handlerSource -ReferencedAssemblies 'System.Net.Http', 'System', 'System.Core'
+        } else { Add-Type -TypeDefinition $handlerSource }
     }
     $dummy = ConvertTo-SecureString 'dummy-test-token-not-a-real-credential' -AsPlainText -Force
     try {
@@ -82,7 +93,7 @@ public sealed class ReleaseTestHandler : HttpMessageHandler {
         Assert-True ($transport.SeenToken -ceq 'dummy-test-token-not-a-real-credential') 'API token header'
         $multipart = [Text.Encoding]::UTF8.GetString($transport.SeenBody)
         Assert-True ($multipart.Contains('name=metadata') -and $multipart.Contains('name=file')) 'multipart fields'
-        Assert-True ($multipart.Contains('繁中測試') -and $multipart.Contains('"isMarkedForManualRelease": true')) 'UTF-8 changelog and manual release in request'
+        Assert-True ($multipart.Contains('繁中測試') -and $multipart -match '"isMarkedForManualRelease"\s*:\s*true') 'UTF-8 changelog and manual release in request'
         Assert-True (!$multipart.Contains('dummy-test-token')) 'token excluded from request body'
         foreach ($scenario in @('http-error', 'missing-id', 'timeout')) {
             $transport = [ReleaseTestHandler]::new()
@@ -96,7 +107,7 @@ public sealed class ReleaseTestHandler : HttpMessageHandler {
         }
     } finally { $dummy.Dispose() }
 
-    if ($IsWindows) {
+    if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
         $dummy = ConvertTo-SecureString 'dummy-test-token-not-a-real-credential' -AsPlainText -Force
         try {
             Save-CurseForgeToken -Root $testRoot -Token $dummy
@@ -108,7 +119,7 @@ public sealed class ReleaseTestHandler : HttpMessageHandler {
             Assert-Throws { Send-CurseForgeUpload -ProjectId 1 -ArchivePath $zip -MetadataJson '{}' -Token $dummy } 'wrong project blocked before network'
         } finally { $dummy.Dispose() }
     }
-    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'tools') -Include '*.ps1','*.psm1' -Recurse) {
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'tools') -Recurse -File | Where-Object { $_.Extension -in @('.ps1', '.psm1') }) {
         $parseErrors = $null; $parseTokens = $null
         [void][Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$parseTokens, [ref]$parseErrors)
         Assert-True (@($parseErrors).Count -eq 0) "PowerShell parse: $($file.Name)"

@@ -5,7 +5,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "validate": "node tools/validate.cjs OneForAll_zhTW",
-    "test": "pwsh -NoProfile -File tests/Release.Tests.ps1"
+    "test": "\"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -File tests/Release.Tests.ps1"
   },
   "devDependencies": { "fengari": "0.1.5" }
 }

@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
 const localPath = path.join(root, 'release.local.json');
-const local = fs.existsSync(localPath) ? JSON.parse(fs.readFileSync(localPath, 'utf8')) : {};
+const local = fs.existsSync(localPath) ? JSON.parse(fs.readFileSync(localPath, 'utf8').replace(/^\uFEFF/, '')) : {};
 const host = process.env.ONEFORALL_HOST || local.hostDirectory;
 if (!host) throw new Error('Set hostDirectory in release.local.json (see release.local.example.json).');
 
