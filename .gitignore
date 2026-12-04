@@ -1,0 +1,23 @@
+# Local credentials and machine settings
+.local/
+release.local.json
+.env
+.env.*
+*.clixml
+*token*.xml
+*.pem
+*.key
+
+# Generated archives, old workspace material and dependencies
+node_modules/
+output/
+dist/
+/*.zip
+/*.png
+/*.patch
+/Names_zhTW.lua
+/zhTW.lua
+/README-zhTW.txt
+/README-zhTW-names.txt
+/REVIEW-1.0.10.txt
+

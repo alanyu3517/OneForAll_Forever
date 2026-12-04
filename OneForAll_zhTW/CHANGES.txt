@@ -1,0 +1,48 @@
+2026-11-13 - Traditional Chinese language pack for OneForAll 6.2.5
+Adapted Smoergi's locale loader for a separate addon and translated interface text into Traditional Chinese.
+OneForAll source: https://github.com/smoergi/OneForAll_Forever
+Names_zhTW.lua pairs English and zhTW QuestieDB Forever names by entity type and ID, including zhTW traces. Includes the full Traditional Chinese name table from the scroll-review build.
+Data source: https://github.com/Questie/questiedb/tree/e19dfdf
+See QUESTIEDB-LICENSE.md for upstream licensing qualifications and THIRD_PARTY_LICENSES.txt for original addon notices.
+
+2026-11-14 - Version 1.0.3 for OneForAll 6.2.8. Added 146 UI translations and additional names from QuestieDB Forever revision 4dde6c4.
+2026-11-14 - Version 1.0.4. Updated the quest turn-in status and its right-click tooltip.
+2026-11-14 - Version 1.0.5. Unified quest turn-in wording throughout the interface.
+2026-11-14 - Version 1.0.6. Updated the Armory tab label and tooltip reference.
+2026-11-14 - Version 1.0.7. Updated turn-in wording and the Quality of Life label.
+2026-11-14 - Version 1.0.8. Shortened the Hunter Pets label.
+
+2026-11-28 - Version 1.0.9 for OneForAll 6.3.0.
+Added 467 UI strings covering dungeon tracking, cheap upgrades, gathering guides and guild games.
+Added 281 names from QuestieDB Forever revision 5c145e3, retaining every existing mapping.
+Updated dungeon wing name handling and Russian-client separator behavior to match OneForAll 6.3.0.
+Validated upstream locale coverage, formatting placeholders, locale load scenarios and dungeon wing names.
+New UI layout has not been reviewed in-game. Some new proper names remain in English.
+
+2026-11-28 - Version 1.0.10 for OneForAll 6.3.0.
+Reviewed interface translations, pet descriptions, camping effects and favor delivery instructions.
+Added addon-scoped font and tooltip translation for modules retaining old locale functions.
+Fixed clipped profession summaries, rare-pet heading overlap and favor reward wrapping.
+All name mappings retained. In-game verification completed for the documented sample; see REVIEW-1.0.10.txt for remaining coverage.
+
+
+2026-12-04 - Version 1.0.11 for installed OneForAll 6.8.1 (Interface 16001).
+Added 262 UI strings and 3 numbered wolf-ability descriptions; all four shipped UI locale tables covered.
+Reviewed direct L/N/LNum references across target UI and data; no missing literal translation keys.
+Added 2107 unique ID-matched names from the same local QuestieDB Forever 5c145e3 English/zhTW snapshot used for 1.0.9.
+Retained all 7856 baseline names unchanged; 625 ambiguous or differing candidate mappings were not substituted.
+Verified target locale-loader compatibility, six locale scenarios, native zhTW precedence, format arguments, syntax, duplicate keys and addon-scoped font/tooltip handling.
+Retained Books/HunterPets display workaround: target modules still capture locale functions early.
+No in-game testing of 6.8.1. Unverified custom names, unmatched quest objectives and data descriptions can remain English; Refined Scale of Onyxia remains English.
+See REVIEW-1.0.11.txt. Historical REVIEW-1.0.10.txt describes only its earlier 6.3.0 test.
+
+2026-12-04 - Version 1.0.12 for OneForAll 6.8.1 (Interface 16001).
+Added 32 UI/data-display keys for key summaries, plain-language steps and location labels; corrected Needed to enter.
+Applied verified whole-place translations before splitting composite locations; added verified UI fallback for zone/dungeon subtitles, including the Library.
+Fixed captured pet-page dungeon names through the host/client dungeon lookup; translated Dungeon and numeric Rare suffixes while preserving colour markup.
+Kept all 9963 name mappings; unverified custom proper names remain English.
+Static syntax, all four upstream locale key sets, placeholder order, duplicate keys, six locale scenarios, native zhTW precedence and addon-scoped display tests passed.
+Performed representative in-game review and rechecked fixes after reload: attunement summaries and key instructions, pet locations and Rare labels, character details through the bank section, gear-planner selection and Settings.
+Earlier in the same review, checked auction-price settings, tools, restock tooltip, library popup and rare-pet headings on the 1.0.11 candidate.
+Installed locally with authorization; original 1.0.10 backup retained. No Git push or CurseForge publication.
+Coverage and remaining English fallbacks are documented in REVIEW-1.0.12.txt; no claim of exhaustive item-by-item testing.

@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: OneForAll - Traditional Chinese
+## Title-zhTW: OneForAll 繁體中文語言包
+## Notes: Traditional Chinese translations for OneForAll.
+## Dependencies: OneForAll
+## Version: 1.0.12
+## X-License: GPL-3.0-or-later
+
+Init.lua
+zhTW.lua
+Names_zhTW.lua
+LocaleAdapter.lua
