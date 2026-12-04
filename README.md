@@ -37,7 +37,9 @@ powershell.exe -NoProfile -File tools/Release.ps1 -Upload -SyncGit
 
 API 請求只送往固定 HTTPS `wow.curseforge.com`，不跟隨轉址；Token 只在 `X-Api-Token` header，沒有放在網址或上傳紀錄。上傳不會自動重試。成功紀錄在 `.local/upload-1835763-<版本>.json`，相同版本會停止重複上傳。
 
-若逾時或失敗，上傳紀錄會標示 `uncertain` 並阻止重試。先到 [Files 後台](https://authors.curseforge.com/#/projects/1835763/files) 核實有冇收到該檔案；確認未收到後，才手動移走該版本紀錄再試。現有網站檔案不會被工具查刪或覆寫；首次使用前亦應檢查同版本是否已手動上傳。
+錯誤會顯示安全處理的 HTTP 狀態及 API 說明，並存入上傳紀錄的 `failure` 欄位；不記錄原始回應或 Token。HTTP 400 等明確拒絕會標示 `rejected`；逾時、轉址或其他無法確認的失敗標示 `uncertain`，兩者均阻止自動重試。先到 [Files 後台](https://authors.curseforge.com/#/projects/1835763/files) 核實有冇收到該檔案；確認未收到後，保留舊紀錄到 `.local/upload-history/`，再重試。現有網站檔案不會被工具查刪或覆寫；首次使用前亦應檢查同版本是否已手動上傳。
+
+依賴項目的 `projectID` 必須送 JSON 整數；工具會明確轉型，避免 API 因字串 ID 而拒絕檔案。
 
 官方依據：[Upload API](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api)。沒有 Token 時可完整驗證及打包，但不能實測帳戶上傳／審核。
 

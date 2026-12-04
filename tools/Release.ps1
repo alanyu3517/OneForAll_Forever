@@ -67,8 +67,10 @@ try {
         Write-Host "上傳成功：File ID $id。審核通過後，請到 Files 手動發布。"
         Write-Host "https://authors.curseforge.com/#/projects/$($settings.projectId)/files"
     } catch {
-        $receipt.status = 'uncertain'
+        $details = Get-CurseForgeFailureDetails -ErrorRecord $_
+        $receipt.status = $details.outcome
+        $receipt['failure'] = $details
         $receipt | ConvertTo-Json | Set-Content -LiteralPath $receiptPath -Encoding utf8
-        throw 'Upload did not return a confirmed success. Check CurseForge Files and the local receipt before retrying; no automatic retry was made.'
+        throw ($details.message + " No automatic retry. Details saved to $receiptPath")
     } finally { $token.Dispose() }
 } finally { Pop-Location }

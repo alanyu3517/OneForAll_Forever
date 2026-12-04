@@ -19,7 +19,8 @@ try {
     $metadata = New-UploadMetadata -Settings $settings -Version $version -Changelog '繁中測試'
     $roundTrip = $metadata | ConvertTo-Json -Depth 10 | ConvertFrom-Json
     Assert-True ($roundTrip.isMarkedForManualRelease -eq $true) 'manual release must remain enabled'
-    Assert-True ($roundTrip.relations.projects[0].projectID -eq '1714201') 'correct required project'
+    Assert-True ($roundTrip.relations.projects[0].projectID -eq 1714201) 'correct required project'
+    Assert-True ($roundTrip.relations.projects[0].projectID -is [int]) 'API relation projectID must be a JSON integer'
     Assert-True ($roundTrip.relations.projects[0].type -eq 'requiredDependency') 'required dependency type'
     Assert-True ($roundTrip.changelog -ceq '繁中測試') 'UTF-8 metadata'
     Assert-True ($roundTrip.gameVersionNames[0] -eq '1.60.1') 'Forever game version'
@@ -95,6 +96,16 @@ public sealed class ReleaseTestHandler : HttpMessageHandler {
         Assert-True ($multipart.Contains('name=metadata') -and $multipart.Contains('name=file')) 'multipart fields'
         Assert-True ($multipart.Contains('繁中測試') -and $multipart -match '"isMarkedForManualRelease"\s*:\s*true') 'UTF-8 changelog and manual release in request'
         Assert-True (!$multipart.Contains('dummy-test-token')) 'token excluded from request body'
+        $transport = [ReleaseTestHandler]::new()
+        $transport.Status = [Net.HttpStatusCode]::BadRequest
+        $transport.ResponseBody = '{"errorMessage":"Expected Integer. dummy-test-token-not-a-real-credential"}'
+        $failure = $null
+        try { Send-CurseForgeUpload -ProjectId 1835763 -ArchivePath $zip -MetadataJson '{}' -Token $dummy -HttpHandler $transport }
+        catch { $failure = Get-CurseForgeFailureDetails -ErrorRecord $_ }
+        Assert-True ($null -ne $failure) 'structured HTTP failure must be available'
+        Assert-True ($failure.httpStatus -eq 400 -and $failure.outcome -eq 'rejected') 'HTTP 400 is recorded as rejected'
+        Assert-True ($failure.message.Contains('Expected Integer') -and !$failure.message.Contains('dummy-test-token')) 'useful API error without token exposure'
+        Assert-True ($transport.Calls -eq 1) 'no automatic retry after validation rejection'
         foreach ($scenario in @('http-error', 'missing-id', 'timeout')) {
             $transport = [ReleaseTestHandler]::new()
             switch ($scenario) {

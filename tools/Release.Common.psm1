@@ -54,7 +54,11 @@ function New-UploadMetadata {
         gameVersionNames = @($Settings.gameVersionNames)
         releaseType = $Settings.releaseType
         isMarkedForManualRelease = $true
-        relations = @{ projects = @($Settings.dependency) }
+        relations = @{ projects = @(@{
+            slug = [string]$Settings.dependency.slug
+            projectID = [int]$Settings.dependency.projectID
+            type = [string]$Settings.dependency.type
+        }) }
     }
 }
 
@@ -77,6 +81,23 @@ function Get-CurseForgeToken {
     return $secure
 }
 
+function Get-CurseForgeFailureDetails {
+    param([Parameter(Mandatory)]$ErrorRecord)
+    $exception = $ErrorRecord.Exception
+    while ($exception) {
+        if ($exception.Data.Contains('CurseForgeFailure')) { return $exception.Data['CurseForgeFailure'] }
+        $exception = $exception.InnerException
+    }
+    return @{ outcome = 'uncertain'; message = 'Unexpected upload failure; check the dashboard before retrying.'; httpStatus = $null }
+}
+
+function New-CurseForgeFailure {
+    param([string]$Outcome, [string]$Message, [int]$HttpStatus = 0)
+    $failure = [InvalidOperationException]::new($Message)
+    $failure.Data['CurseForgeFailure'] = @{ outcome = $Outcome; message = $Message; httpStatus = $HttpStatus }
+    return $failure
+}
+
 function Send-CurseForgeUpload {
     param(
         [Parameter(Mandatory)][int]$ProjectId,
@@ -96,27 +117,65 @@ function Send-CurseForgeUpload {
     $form = [Net.Http.MultipartFormDataContent]::new()
     $request = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Post, "https://wow.curseforge.com/api/projects/$ProjectId/upload-file")
     $pointer = [IntPtr]::Zero
+    $plainToken = $null
+    $sendStarted = $false
     try {
         $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Token)
         $plainToken = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
         [void]$request.Headers.TryAddWithoutValidation('X-Api-Token', $plainToken)
-        $plainToken = $null
         $form.Add([Net.Http.StringContent]::new($MetadataJson, [Text.Encoding]::UTF8, 'application/json'), 'metadata')
         $content = [Net.Http.StreamContent]::new([IO.File]::OpenRead($ArchivePath))
         $content.Headers.ContentType = [Net.Http.Headers.MediaTypeHeaderValue]::new('application/zip')
         $form.Add($content, 'file', [IO.Path]::GetFileName($ArchivePath))
         $request.Content = $form
         # Never retry this POST automatically: a timed-out upload may have succeeded.
+        $sendStarted = $true
         $response = $client.SendAsync($request).GetAwaiter().GetResult()
         try {
             if (!$response.IsSuccessStatusCode) {
-                throw "CurseForge returned HTTP $([int]$response.StatusCode). No automatic retry; check the dashboard."
+                $status = [int]$response.StatusCode
+                $reason = "CurseForge HTTP $status"
+                # Only JSON error text is considered; never log raw bodies, headers or HTML.
+                try {
+                    $reply = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json
+                    foreach ($field in @('errorMessage', 'message', 'error')) {
+                        $property = $reply.PSObject.Properties[$field]
+                        if ($property -and $property.Value -is [string]) {
+                            $safe = $property.Value
+                            foreach ($secret in @($plainToken, [Uri]::EscapeDataString($plainToken))) {
+                                $safe = [regex]::Replace($safe, [regex]::Escape($secret), '[REDACTED]', [Text.RegularExpressions.RegexOptions]::IgnoreCase)
+                            }
+                            $safe = [regex]::Replace($safe, '[\x00-\x1f\x7f]', ' ')
+                            $reason += ': ' + $safe.Substring(0, [Math]::Min(400, $safe.Length))
+                            break
+                        }
+                    }
+                } catch { } # Unparseable response bodies are deliberately not echoed.
+                if ($status -ge 300 -and $status -lt 400 -and $response.Headers.Location) {
+                    $location = $response.Headers.Location
+                    if ($location.IsAbsoluteUri) { $reason += ' (redirect: ' + $location.Host + $location.AbsolutePath + ')' }
+                }
+                $outcome = if ($status -in @(400, 401, 403, 404, 405, 413, 415, 422, 429)) { 'rejected' } else { 'uncertain' }
+                throw (New-CurseForgeFailure -Outcome $outcome -Message $reason -HttpStatus $status)
             }
-            $body = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json
-            if (!$body.id -or [long]$body.id -le 0) { throw 'No valid file ID returned. Check the dashboard before retrying.' }
-            return [long]$body.id
+            try { $body = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json }
+            catch { throw (New-CurseForgeFailure -Outcome 'uncertain' -Message 'CurseForge returned a non-JSON success response. Check Files before retrying.' -HttpStatus ([int]$response.StatusCode)) }
+            $idProperty = $body.PSObject.Properties['id']
+            $fileId = 0L
+            if (!$idProperty -or ![long]::TryParse([string]$idProperty.Value, [ref]$fileId) -or $fileId -le 0) {
+                throw (New-CurseForgeFailure -Outcome 'uncertain' -Message 'CurseForge returned no valid file ID. Check Files before retrying.' -HttpStatus ([int]$response.StatusCode))
+            }
+            return $fileId
         } finally { $response.Dispose() }
+    } catch {
+        if ($_.Exception.Data.Contains('CurseForgeFailure')) { throw }
+        $cause = $_.Exception
+        while ($cause.InnerException) { $cause = $cause.InnerException }
+        $phase = if ($sendStarted) { 'during request; delivery is uncertain' } else { 'before request was sent' }
+        $outcome = if ($sendStarted) { 'uncertain' } else { 'rejected' }
+        throw (New-CurseForgeFailure -Outcome $outcome -Message ("Upload failed $phase (" + $cause.GetType().Name + ').'))
     } finally {
+        $plainToken = $null
         if ($pointer -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
         $request.Dispose()
         $form.Dispose()
@@ -124,4 +183,4 @@ function Send-CurseForgeUpload {
     }
 }
 
-Export-ModuleMember -Function Get-ReleaseSettings, Get-PackVersion, Assert-PackArchive, New-UploadMetadata, Save-CurseForgeToken, Get-CurseForgeToken, Send-CurseForgeUpload
+Export-ModuleMember -Function Get-ReleaseSettings, Get-PackVersion, Assert-PackArchive, New-UploadMetadata, Save-CurseForgeToken, Get-CurseForgeToken, Send-CurseForgeUpload, Get-CurseForgeFailureDetails

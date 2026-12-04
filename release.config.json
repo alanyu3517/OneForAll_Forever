@@ -4,6 +4,6 @@
   "interface": "16001",
   "gameVersionNames": ["1.60.1"],
   "releaseType": "release",
-  "dependency": { "slug": "oneforall-forever", "projectID": "1714201", "type": "requiredDependency" },
+  "dependency": { "slug": "oneforall-forever", "projectID": 1714201, "type": "requiredDependency" },
   "gitBranch": "zhtw-language-pack"
 }
